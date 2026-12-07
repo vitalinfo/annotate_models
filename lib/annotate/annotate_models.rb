@@ -458,16 +458,19 @@ module AnnotateModels
         new_content = if %w(after bottom).include?(options[position].to_s)
                         magic_comments_block + (old_content.rstrip + "\n\n" + wrapped_info_block)
                       elsif magic_comments_block.empty?
-                        magic_comments_block + wrapped_info_block + old_content.lstrip
+                        magic_comments_block + wrapped_info_block + "\n" + old_content.lstrip
                       else
-                        magic_comments_block + "\n" + wrapped_info_block + old_content.lstrip
+                        magic_comments_block + "\n" + wrapped_info_block + "\n" + old_content.lstrip
                       end
       else
         # replace the old annotation with the new one
 
         # keep the surrounding whitespace the same
         space_match = old_annotation.match(/\A(?<start>\s*).*?\n(?<end>\s*)\z/m)
-        new_annotation = space_match[:start] + wrapped_info_block + space_match[:end]
+        trailing_space = space_match[:end]
+        code_follows = !old_content.match(annotate_pattern(options)).post_match.strip.empty?
+        trailing_space = "\n" if trailing_space.empty? && code_follows
+        new_annotation = space_match[:start] + wrapped_info_block + trailing_space
 
         new_content = old_content.sub(annotate_pattern(options), new_annotation)
       end
